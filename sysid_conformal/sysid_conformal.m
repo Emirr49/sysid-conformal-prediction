@@ -2,36 +2,13 @@
 % Lets see what happens when exchangibility breaks.
 
 %% Stationary SysID + Plain Split Conformal Prediction
-clear; clc; rng(42, "twister");
+clear; clc;
 
-%% 1. Generate Single Stationary Trajectory (Same Distribution Throughout)
-Ts = 0.05;
-N  = 3000;
-t  = (0:N-1)' * Ts;
-
-% Ground-truth discrete-time 2nd-order underdamped plant
-sys_true = tf([0 0.045 0.042], [1 -1.75 0.83], Ts);
-
-% Stationary excitation: Pseudo-Random Binary Sequence (PRBS) or multisine
-% Constant frequency content and amplitude across the entire 1..N run
-u = idinput(N, "prbs", [0 0.25], [-1 1]); 
-%% sysid input generation. 3rd input is band. sample clock freq. 4th is range. 
-%% min and max value, either min or max. both input are 2nd input dependent, type.  
-
-% Autocorrelated (AR(1)) process noise + measurement noise
-% This keeps the marginal distribution stationary while breaking exchangeability!
-e_white = 0.08 * randn(N, 1);
-v_corr  = filter(1, [1 -0.88], e_white);
-%% tf of a filter. numerator, denumarator, input. denujmarator is order of 2
-%% result is slow drifting wave. red noise.
-
-y = lsim(sys_true, u, t) + v_corr;
-
-%% 2. Contiguous Temporal Split (Zero Data Leakage, Identical Marginal Distribution)
-% Train: 1..1200 (40%) | Calibration: 1201..2100 (30%) | Test: 2101..3000 (30%)
-idx_tr  = 1:1200;
-idx_cal = 1201:2100;
-idx_te  = 2101:3000;
+%% 1-2. Plant, input, noise, splits come from sysid_setup.m (shared with sysid_validation.m)
+S = sysid_setup();
+Ts = S.Ts; N = S.N; t = S.t; sys_true = S.sys_true;
+u = S.u; y = S.y; v_corr = S.v;
+idx_tr = S.idx_tr; idx_cal = S.idx_cal; idx_te = S.idx_te;
 
 data_tr  = iddata(y(idx_tr),  u(idx_tr),  Ts);
 data_cal = iddata(y(idx_cal), u(idx_cal), Ts);
