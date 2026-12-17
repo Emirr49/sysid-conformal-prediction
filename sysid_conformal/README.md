@@ -29,7 +29,7 @@ sysid_conformal     % run TF & ARX + split conformal prediction
 | `validation/check_input.m` | B. Is the input rich enough? |
 | `validation/check_noise.m` | C. SNR |
 | `validation/check_splits.m` | D. Split size and split similarity |
-| `validation/plot_*.m` | One window with 3 tabs. Click a legend entry to hide that line. |
+| `validation/plot_*.m` | One window with 4 tabs (auto-exports PNGs to `figures/`). Click a legend entry to hide that line. |
 | `validation/helpers/` | Small utilities (PSD, ACF, KS test, PASS/WARN printing) |
 
 ## Setup
@@ -54,7 +54,7 @@ sysid_conformal     % run TF & ARX + split conformal prediction
 | Splits | train samples per parameter | 300 | ✅ |
 | | cal N vs effective N | 900 vs **≈ 64** | ⚠️ |
 | | coverage spread (1 sd) | **±3.7 %** (would be ±1 % if samples were independent) | ⚠️ |
-| | PSD distance between splits | 1.4 – 1.9 dB | ✅ same spectrum |
+| | PSD permutation test ($L=128$, $B=1000$) | $d_{\text{obs}} = 2.04\text{–}2.76\,\text{dB}$ vs 95th pct $2.78\text{–}3.08\,\text{dB}$ ($p = 0.08\text{–}0.74$) | ✅ same spectrum |
 | | KS p-value, train vs test | 0.01 – 0.04 | ⚠️ but KS assumes iid samples, so treat it only as a rough guide |
 
 ## What the results mean

@@ -118,12 +118,16 @@ Compares the **amplitude distributions** of two splits $a$ and $b$:
 
 > **Important caveat:** The KS $p$-value assumes independent (iid) samples. Because $y$ is autocorrelated, the effective sample size is smaller than $N$, which makes KS $p$-values **too strict** (false alarms). Treat KS as a rough check and rely on PSD distance below.
 
-#### b) Spectral (PSD) Distance (`psd_dist.m`)
-Compares the **frequency content** of two splits $a$ and $b$:
-1. Compute the Welch PSD $P_a(f)$ and $P_b(f)$ for each split (segment length $L = 128$).
-2. Convert both to decibels ($10\log_{10} P$) and take the Root-Mean-Square difference across all non-DC frequency bins:
+#### b) Spectral (PSD) Distance & Chunk-Permutation Test (`psd_perm_test.m`)
+Compares the **frequency content** of two splits $a$ and $b$ without relying on a hardcoded dB cutoff:
+1. Split each signal (demeaned) into **non-overlapping** Hann-windowed chunks of length $L = 128$ ($6.4\,\text{s}$) and compute each chunk's non-DC periodogram $|{\text{FFT}}|^2$.
+2. Average chunks within $a$ and within $b$, convert to dB, and take the RMS difference across non-DC bins → observed distance $d_{\text{obs}}$:
    $$d_{\text{PSD}} = \sqrt{\frac{1}{K}\sum_{k=1}^{K} \left(10\log_{10} P_a(f_k) - 10\log_{10} P_b(f_k)\right)^2} \quad [\text{dB}]$$
-- $0\,\text{dB}$ means identical spectra; $< 3\,\text{dB}$ means the splits have the same spectral "spec" (ours: $1.4\text{–}1.9\,\text{dB}$).
+3. **Build the null distribution:** pool all chunks from $a$ and $b$ together. Repeat $B = 1000$ times: randomly permute the chunk order, split back into the original chunk counts $(n_a, n_b)$, and record $d_{\text{null}}(b)$.
+4. Compute the empirical 95th percentile (`thresh95`) and $p$-value $p = (1 + \#\{d_{\text{null}} \ge d_{\text{obs}}\}) / (B + 1)$.
+
+**Why this works where KS fails:** Each chunk is $128$ samples long — far longer than the plant settling time ($38$ samples) and noise memory ($0.88^{128} \approx 0$) — so non-overlapping chunks are nearly independent. Both $d_{\text{obs}}$ and $d_{\text{null}}$ use the exact same non-overlapping chunks so the comparison is apples-to-apples.
+- Ours: all 6 split pairs (`u` and `y`) pass with $d_{\text{obs}} \in [2.04, 2.76]\,\text{dB}$, below the empirical 95th percentiles ($2.78\text{–}3.08\,\text{dB}$), with $p \in [0.077, 0.744]$.
 
 ---
 
@@ -134,11 +138,12 @@ Compares the **frequency content** of two splits $a$ and $b$:
 | `check_system.m` | Poles, zeros, damping, step response, $-3\,\text{dB}$ bandwidth |
 | `check_input.m` | Crest factor, PE order (Toeplitz + SVD), in-band power fraction |
 | `check_noise.m` | SNR (dB) overall & per split, noise ACF |
-| `check_splits.m` | Samples/param, $N_{\text{eff}}$, coverage spread, pairwise KS + PSD distance |
+| `check_splits.m` | Samples/param, $N_{\text{eff}}$, coverage spread, pairwise KS + PSD permutation test |
 | `helpers/xcorr_biased.m` | Biased autocovariance $r(k)$ |
 | `helpers/acf.m` | Normalized autocorrelation $\rho(k) = r(k)/r(0)$ |
 | `helpers/welch.m` | Welch's overlapped Hann-windowed FFT PSD |
-| `helpers/psd_dist.m` | RMS difference between two log-PSDs (dB) |
+| `helpers/psd_dist.m` | RMS difference between two overlapped log-PSDs (dB) |
+| `helpers/psd_perm_test.m` | Chunk-permutation test for log-PSD distance ($d_{\text{obs}}$, $p$-value, 95th pct) |
 | `helpers/ks2.m` | Two-sample Kolmogorov–Smirnov statistic $D$ and $p$-value |
 | `helpers/verdict.m` | Prints `[PASS]` / `[WARN]` lines |
 | `helpers/shade_splits.m`, `split_colors.m`, `make_legends_clickable.m` | Plotting helpers (shaded split regions + clickable legends) |

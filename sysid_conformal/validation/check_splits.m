@@ -1,13 +1,12 @@
-function R = check_splits(S, sysR)
+function R = check_splits(S, sysR) %#ok<INUSD>
 %CHECK_SPLITS  Are the splits big enough, and do they look alike?
-%   N_eff     : calibration size corrected for autocorrelation.
-%   KS        : max gap between CDFs (assumes iid -> only a rough guide here).
-%   PSD dist  : RMS gap between log spectra in dB (main "same spec" metric).
+%   N_eff    : calibration size corrected for autocorrelation.
+%   KS       : max gap between CDFs (assumes iid -> only a rough guide here).
+%   PSD perm : chunk-permutation test for log-PSD distance (replaces magic 3 dB).
 
 alpha  = 0.10;
 names  = ["Train", "Cal", "Test"];
 splits = {S.idx_tr, S.idx_cal, S.idx_te};
-fs     = 1 / S.Ts;
 
 % --- size ---
 n_cal   = numel(S.idx_cal);
@@ -23,19 +22,30 @@ fprintf("Cal N_eff = %.0f -> coverage spread ±%.1f%% (nominal ±%.1f%%)\n", ...
 
 % --- similarity, every pair ---
 pairs = [1 2; 1 3; 2 3];
-R.table = table('Size', [3 4], 'VariableTypes', repmat("double", 1, 4), ...
-    'VariableNames', ["KS_p_u", "KS_p_y", "PSD_dB_u", "PSD_dB_y"]);
+cols  = ["KS_p_u","KS_p_y","PSD_u_dB","PSD_u_95","PSD_u_p","PSD_y_dB","PSD_y_95","PSD_y_p"];
+R.table = table('Size', [3 numel(cols)], 'VariableTypes', repmat("double", 1, numel(cols)), ...
+    'VariableNames', cols);
+perm_u = cell(1, 3);  perm_y = cell(1, 3);
+
 for i = 1:3
     a = splits{pairs(i,1)};  b = splits{pairs(i,2)};
+    pair_name = names(pairs(i,1)) + "-" + names(pairs(i,2));
     [~, R.table.KS_p_u(i)] = ks2(S.u(a), S.u(b));
     [~, R.table.KS_p_y(i)] = ks2(S.y(a), S.y(b));
-    R.table.PSD_dB_u(i) = psd_dist(S.u(a), S.u(b), fs);
-    R.table.PSD_dB_y(i) = psd_dist(S.y(a), S.y(b), fs);
+
+    [du, pu, tu, nu] = psd_perm_test(S.u(a), S.u(b), 128, 1000);
+    [dy, py, ty, ny] = psd_perm_test(S.y(a), S.y(b), 128, 1000);
+    R.table{i, 3:8}  = [du, tu, pu, dy, ty, py];
+
+    perm_u{i} = struct(label="u: " + pair_name, d_obs=du, thresh95=tu, p_val=pu, d_null=nu);
+    perm_y{i} = struct(label="y: " + pair_name, d_obs=dy, thresh95=ty, p_val=py, d_null=ny);
 end
+R.perm = [perm_u{:}, perm_y{:}];
 R.table.Properties.RowNames = names(pairs(:,1)) + "-" + names(pairs(:,2));
 disp(R.table)
 
 verdict("Train > 50 samples/parameter", numel(S.idx_tr)/4 > 50);
 verdict("Cal N_eff >= 100",              R.n_eff >= 100);
-verdict("Splits spectrally alike (PSD dist < 3 dB)", all(R.table{:, 3:4} < 3, "all"));
+verdict("Splits spectrally alike (PSD perm p > 0.05)", ...
+    all(R.table.PSD_u_p > 0.05) && all(R.table.PSD_y_p > 0.05));
 end
