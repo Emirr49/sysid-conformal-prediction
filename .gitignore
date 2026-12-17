@@ -1,4 +1,12 @@
+# MATLAB temp & generated files
 *.asv
 *.mat
 slprj/
 figures/
+
+# Personal notes & local files
+notes/
+my_knowledge.md
+navigate.md
+.vscode/
+.DS_Store
