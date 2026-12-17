@@ -9,7 +9,7 @@ function S = sysid_setup()
 rng(42, "twister");
 
 S.Ts = 0.05;
-S.N  = 3000;
+S.N  = 4092;   % exact full PRBS period for band [0 0.25]: 4 * (2^10 - 1)
 S.t  = (0:S.N-1)' * S.Ts;
 
 % Ground-truth discrete-time 2nd-order underdamped plant
@@ -29,8 +29,9 @@ S.v       = filter(1, [1 -0.88], S.e_white);
 S.y_clean = lsim(S.sys_true, S.u, S.t);
 S.y       = S.y_clean + S.v;
 
-% Contiguous temporal split: 40% / 30% / 30%
+% Contiguous temporal split: Train 1200 / Cal 1800 / Test 1092
+% Larger Cal pushes effective calibration size N_eff >= 100 under AR(1) noise.
 S.idx_tr  = 1:1200;
-S.idx_cal = 1201:2100;
-S.idx_te  = 2101:3000;
+S.idx_cal = 1201:3000;
+S.idx_te  = 3001:4092;
 end

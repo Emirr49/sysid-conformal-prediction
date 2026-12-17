@@ -99,12 +99,12 @@ For time series, we must split **contiguously in time** (Train → Cal → Test)
 ### 2. Effective Calibration Sample Size ($N_{\text{eff}}$)
 When observations are correlated with lag-1 correlation $\rho$, consecutive samples repeat information. The equivalent number of **independent** samples is approximated by:
 $$N_{\text{eff}} = N \cdot \frac{1 - \rho}{1 + \rho}$$
-With $N_{\text{cal}} = 900$ and $\rho \approx 0.87$:
-$$N_{\text{eff}} \approx 900 \cdot \frac{0.13}{1.87} \approx 64$$
+With $N_{\text{cal}} = 1800$ and $\rho \approx 0.88$:
+$$N_{\text{eff}} \approx 1800 \cdot \frac{0.12}{1.88} \approx 117$$
 
 **Impact on conformal coverage:** For target coverage $1 - \alpha = 90\%$, the test coverage of split conformal has a standard deviation of roughly $\sqrt{\alpha(1-\alpha)/(N+2)}$.
-- If $900$ points were independent: $\pm 1.0\%$.
-- With $N_{\text{eff}} \approx 64$: **$\pm 3.7\%$** — much wider random swings in test coverage.
+- If $1800$ points were independent: $\pm 0.7\%$.
+- With $N_{\text{eff}} \approx 117$: **$\pm 2.7\%$** — much wider random swings in test coverage.
 
 ### 3. Split Similarity ("Same Spec" Across Splits)
 We want Train, Cal, and Test to come from the same stationary regime (no drift or regime change). We check this two ways:
@@ -127,7 +127,7 @@ Compares the **frequency content** of two splits $a$ and $b$ without relying on 
 4. Compute the empirical 95th percentile (`thresh95`) and $p$-value $p = (1 + \#\{d_{\text{null}} \ge d_{\text{obs}}\}) / (B + 1)$.
 
 **Why this works where KS fails:** Each chunk is $128$ samples long — far longer than the plant settling time ($38$ samples) and noise memory ($0.88^{128} \approx 0$) — so non-overlapping chunks are nearly independent. Both $d_{\text{obs}}$ and $d_{\text{null}}$ use the exact same non-overlapping chunks so the comparison is apples-to-apples.
-- Ours: all 6 split pairs (`u` and `y`) pass with $d_{\text{obs}} \in [2.04, 2.76]\,\text{dB}$, below the empirical 95th percentiles ($2.78\text{–}3.08\,\text{dB}$), with $p \in [0.077, 0.744]$.
+- Ours: all 6 split pairs (`u` and `y`) pass with $d_{\text{obs}} \in [1.56, 2.88]\,\text{dB}$, below the empirical 95th percentiles ($2.28\text{–}2.96\,\text{dB}$), with $p \in [0.071, 0.712]$.
 
 ---
 

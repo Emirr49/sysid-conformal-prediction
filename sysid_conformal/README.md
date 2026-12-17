@@ -33,10 +33,10 @@ sysid_conformal     % run TF & ARX + split conformal prediction
 | `validation/helpers/` | Small utilities (PSD, ACF, KS test, PASS/WARN printing) |
 
 ## Setup
-- **Plant:** G(z) = (0.045 z⁻¹ + 0.042 z⁻²) / (1 − 1.75 z⁻¹ + 0.83 z⁻²), Ts = 0.05 s, N = 3000
+- **Plant:** G(z) = (0.045 z⁻¹ + 0.042 z⁻²) / (1 − 1.75 z⁻¹ + 0.83 z⁻²), Ts = 0.05 s, N = 4092 (exact full PRBS period)
 - **Input:** PRBS, ±1, band [0, 0.25]·Nyquist (one bit every 4 samples)
 - **Noise:** AR(1) coloured noise, v = e / (1 − 0.88 z⁻¹), where e ~ N(0, 0.08²)
-- **Splits:** contiguous blocks, train 1–1200 / cal 1201–2100 / test 2101–3000
+- **Splits:** contiguous blocks, train 1–1200 / cal 1201–3000 / test 3001–4092
 
 ## Results
 
@@ -49,19 +49,18 @@ sysid_conformal     % run TF & ARX + split conformal prediction
 | Input | persistence-of-excitation order | 20 (need ≥ 4) | ✅ |
 | | PRBS band edge vs plant bandwidth | 2.5 Hz vs 1.36 Hz | ✅ |
 | | input power below 2× bandwidth | 80 % | ✅ |
-| Noise | SNR overall | 15.3 dB | ✅ |
-| | SNR train / cal / test | 14.7 / 16.4 / 15.0 dB | ✅ similar across splits |
+| Noise | SNR overall | 15.5 dB | ✅ |
+| | SNR train / cal / test | 14.7 / 15.7 / 16.1 dB | ✅ similar across splits |
 | Splits | train samples per parameter | 300 | ✅ |
-| | cal N vs effective N | 900 vs **≈ 64** | ⚠️ |
-| | coverage spread (1 sd) | **±3.7 %** (would be ±1 % if samples were independent) | ⚠️ |
-| | PSD permutation test ($L=128$, $B=1000$) | $d_{\text{obs}} = 2.04\text{–}2.76\,\text{dB}$ vs 95th pct $2.78\text{–}3.08\,\text{dB}$ ($p = 0.08\text{–}0.74$) | ✅ same spectrum |
-| | KS p-value, train vs test | 0.01 – 0.04 | ⚠️ but KS assumes iid samples, so treat it only as a rough guide |
+| | cal N vs effective N | 1800 vs **≈ 117** | ✅ ($\ge 100$) |
+| | coverage spread (1 sd) | **±2.7 %** (would be ±0.7 % if samples were independent) | ⚠️ autocorrelation effect |
+| | PSD permutation test ($L=128$, $B=1000$) | $d_{\text{obs}} = 1.56\text{–}2.88\,\text{dB}$ vs 95th pct $2.28\text{–}2.96\,\text{dB}$ ($p = 0.07\text{–}0.71$) | ✅ same spectrum |
+| | KS p-value | $< 0.05$ on several pairs | ⚠️ KS assumes iid samples; ignore for autocorrelated $y$ |
 
 ## What the results mean
 1. The plant, input and SNR are all fine. They are not the problem.
-2. **The noise is strongly autocorrelated** (lag-1 correlation 0.88). Because of this, the 900 calibration points carry only about as much information as 64 independent points. Conformal coverage on the test set therefore varies much more than the nominal ±1 %. This is exactly the "exchangeability breaks" effect.
+2. **The noise is strongly autocorrelated** (lag-1 correlation 0.88). Because of this, the 1800 calibration points carry only about as much information as 117 independent points. Conformal coverage on the test set therefore varies more than the nominal ±0.7 % (about ±2.7 %), and violations still come in clusters. This is the "exchangeability breaks" effect.
 3. **ARX [2 2 1] is misspecified:** it assumes a noise model of 1/A(q), but the true noise filter is 1/(1 − 0.88 q⁻¹). Expect some bias in the ARX parameters.
 
 ## Known small issues
-- `idinput` warns that N = 3000 is not a full PRBS period (4092), so the input is only part of one period.
 - In `sysid_conformal.m`, `tfest(data, 2)` returns a **continuous-time** model, although the code comment says it is discrete.
